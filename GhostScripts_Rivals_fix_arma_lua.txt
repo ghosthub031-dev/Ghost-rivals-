@@ -39315,7 +39315,58 @@ while true do
 end
 end)
 
+-- New weapons (match start, respawn) do not always get cosmetics from the
+-- creation hook, so reapply them through the same reload the toggle uses.
+local seen = setmetatable({}, { __mode = "k" })
+local lastFailure = nil
+
+rendering:Add(task.spawn(function()
+while true do
+task.wait(0.25)
+local ok, failure = pcall(tbl18._ApplyToNewItems, tbl18, seen)
+
+if not ok and tostring(failure) ~= lastFailure then
+lastFailure = tostring(failure)
+warn("[GhostFix] reaplicacao falhou: " .. lastFailure)
+end
+end
+end))
+
 return tbl18
+end
+
+index2._ApplyToNewItems = function(arg, seen)
+local reloader = arg._viewModelReloader
+local fighterState = reloader._fighterState
+
+if fighterState == nil or fighterState.Inner == nil then
+return
+end
+local all = arg._store:GetAll(localPlayer)
+
+for _, item in fighterState:GetItems() do
+local name = item.Name
+local selection = all[name]
+local viewModel = v102(item, "ViewModel")
+
+if selection == nil or viewModel == nil or v102(viewModel, "Data") == nil then
+continue
+end
+local state = seen[viewModel]
+
+if state == nil then
+seen[viewModel] = os.clock()
+elseif state ~= true and os.clock() - state >= 1 then
+-- Marked before reloading so a failure is never retried in a loop.
+seen[viewModel] = true
+reloader:_ReloadWithCosmetics(fighterState, name, item, selection)
+local rebuilt = v102(item, "ViewModel")
+
+if rebuilt ~= nil then
+seen[rebuilt] = true
+end
+end
+end
 end
 
 index2._EnsureHooksLoaded = function(arg)
