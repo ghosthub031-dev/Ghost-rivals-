@@ -42230,7 +42230,27 @@ end
 do -- e1
 local function fn35()
 tbl17.aL()
-return { "None", "Unique", "Common", "Rare", "Legendary", "Mythical", "Unobtainable" }
+local rarities = { "None", "Unique", "Common", "Rare", "Legendary", "Mythical", "Unobtainable" }
+
+-- Add any rarity a game update introduces, so the filter can select it.
+local ok, failure = pcall(function()
+local library = tbl17.aS().CosmeticLibrary
+
+for _, cosmetic in next, v102(library, "Cosmetics"), nil do
+local rarity = v102(cosmetic, "Rarity")
+
+if type(rarity) == "string" and not table.find(rarities, rarity) then
+table.insert(rarities, rarity)
+warn("[GhostFix] raridade nova no jogo: " .. rarity)
+end
+end
+end)
+
+if not ok then
+warn("[GhostFix] nao consegui ler as raridades: " .. tostring(failure))
+end
+
+return rarities
 end
 
 tbl17.e1 = function()
